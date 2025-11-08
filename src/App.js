@@ -1,25 +1,51 @@
-import logo from './logo.svg';
-import './App.css';
+// src/App.js
 
-function App() {
+import React from 'react';
+import { AppProvider, useApp } from './context/AppContext';
+import Sidebar from './components/layout/Sidebar';
+import Header from './components/layout/Header';
+import Dashboard from './pages/Dashboard';
+import Clients from './pages/Clients';
+import Products from './pages/Products';
+import Invoices from './pages/Invoices';
+
+const AppContent = () => {
+  const { currentView } = useApp();
+
+  const renderView = () => {
+    switch (currentView) {
+      case 'dashboard':
+        return <Dashboard />;
+      case 'clients':
+        return <Clients />;
+      case 'products':
+        return <Products />;
+      case 'invoices':
+        return <Invoices />;
+      default:
+        return <Dashboard />;
+    }
+  };
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+    <div className="flex h-screen overflow-hidden bg-gray-100">
+      <Sidebar />
+      <div className="flex-1 flex flex-col ml-64 overflow-hidden">
+        {/* <Header /> */}
+        <main className="flex-1 overflow-y-auto p-6">
+          {renderView()}
+        </main>
+      </div>
     </div>
   );
-}
+};
+
+const App = () => {
+  return (
+    <AppProvider>
+      <AppContent />
+    </AppProvider>
+  );
+};
 
 export default App;
