@@ -6,6 +6,7 @@ import InvoiceForm from '../components/invoices/InvoiceForm';
 import InvoicePreview from '../components/invoices/InvoicePreview';
 import { formatCurrency, formatDate } from '../utils/helpers';
 import Breadcrumbs from '../components/common/Breadcrumbs';
+import { invoiceApi, clientApi } from '../services/api';
 
 const Invoices = () => {
   const {
@@ -16,7 +17,9 @@ const Invoices = () => {
     deleteInvoice,
     clients,
     products,
-    loading
+    loading,
+    getInvoices,
+    getClients
   } = useApp();
 
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -25,23 +28,29 @@ const Invoices = () => {
   const [previewInvoice, setPreviewInvoice] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [serialSearch, setSerialSearch] = useState('');
+  const [isSerialSearch, setIsSerialSearch] = useState(false);
+  const [searchedInvoices, setSearchedInvoices] = useState([]);
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
   // Calculate pagination
-  const totalPages = Math.ceil(invoices.length / itemsPerPage);
+  const displayInvoices = isSerialSearch ? searchedInvoices : invoices;
+  // Sort by date descending (newest first)
+  const sortedInvoices = [...displayInvoices].sort((a, b) => new Date(b.date) - new Date(a.date));
+  const totalPages = Math.ceil(sortedInvoices.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const currentInvoices = invoices.slice(startIndex, endIndex);
+  const currentInvoices = sortedInvoices.slice(startIndex, endIndex);
 
   // Reset to page 1 when invoices change
   useEffect(() => {
     if (currentPage > totalPages && totalPages > 0) {
       setCurrentPage(1);
     }
-  }, [invoices.length, currentPage, totalPages]);
+  }, [displayInvoices.length, currentPage, totalPages]);
 
   // ✅ Get client name
   const getClientName = (clientId) => {
@@ -63,36 +72,80 @@ const Invoices = () => {
     return invoiceItems.map((item) => item.quantity).join(', ');
   };
 
+  // ✅ Extract serial numbers
+  const getSerialNumbers = (invoiceItems) => {
+    if (!invoiceItems || invoiceItems.length === 0) return '-';
+    const serials = invoiceItems.flatMap((item) => item.serialNumbers || []);
+    return serials.length > 0 ? serials.join(', ') : '-';
+  };
+
   // ✅ Save invoice (Create or Update)
   const handleSave = async (formData) => {
+    console.log('handleSave called with formData:', formData);
     try {
       setSaving(true);
       setError(null);
 
+      // Find or create customer
+      let clientId = null;
+      console.log('formData.clientPhone:', formData.clientPhone);
+      if (formData.clientPhone) {
+        const existingClient = clients.find(client => client.phone === formData.clientPhone);
+        console.log('existingClient:', existingClient);
+        if (existingClient) {
+          clientId = existingClient.id;
+          console.log('clientId from existing:', clientId);
+        } else {
+          console.log('Creating new customer...');
+          // Create new customer
+          const createResult = await clientApi.create({
+            name: formData.clientName,
+            phone: formData.clientPhone,
+            email: '', // Optional
+            address: '' // Optional
+          });
+          console.log('Customer created:', createResult);
+          // Refresh clients list
+          console.log('Fetching clients...');
+          const clientsData = await clientApi.getAll();
+          console.log('Clients data:', clientsData);
+          const newClient = clientsData.find(client => client.phone === formData.clientPhone);
+          console.log('newClient found:', newClient);
+          clientId = newClient?.id;
+          console.log('clientId from new:', clientId);
+        }
+      } else {
+        console.log('No clientPhone provided');
+      }
+
       const invoiceData = {
-        clientId: formData.clientId,
+        clientId,
         invoiceNumber: formData.invoiceNumber,
         date: formData.date,
         tax: formData.tax || 0,
         discount: formData.discount || 0,
         status: formData.status,
-        notes: formData.notes || '',
         items: formData.items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
-          price: item.price
+          price: item.price,
+          serialNumbers: item.serialNumbers || []
         }))
       };
+      console.log('invoiceData to send:', invoiceData);
 
       if (editingInvoice) {
+        console.log('Updating invoice...');
         await updateInvoice(editingInvoice.id, invoiceData);
       } else {
+        console.log('Adding invoice...');
         await addInvoice(invoiceData);
       }
 
       setIsFormOpen(false);
       setEditingInvoice(null);
     } catch (err) {
+      console.error('Error in handleSave:', err);
       setError(err.message);
     } finally {
       setSaving(false);
@@ -119,12 +172,28 @@ const Invoices = () => {
     }
   };
 
-  // ✅ Open create modal
-  const openCreateModal = () => {
-    if (clients.length === 0) {
-      alert('Please add at least one client first');
+  // ✅ Search by serial number
+  const handleSerialSearch = async () => {
+    if (!serialSearch.trim()) {
+      setIsSerialSearch(false);
+      setSearchedInvoices([]);
       return;
     }
+    try {
+      const results = await invoiceApi.getBySerialNumber(serialSearch.trim());
+      setSearchedInvoices(Array.isArray(results) ? results : [results]);
+      setIsSerialSearch(true);
+    } catch (err) {
+      alert('Failed to search by serial number: ' + err.message);
+    }
+  };
+
+  // ✅ Open create modal
+  const openCreateModal = () => {
+    // if (clients.length === 0) {
+    //   alert('Please add at least one client first');
+    //   return;
+    // }
     if (products.length === 0) {
       alert('Please add at least one product/service first');
       return;
@@ -189,8 +258,39 @@ const Invoices = () => {
               >
                 <Plus className="w-5 h-5" />
               </button>
+
+              {/* Serial Number Search */}
+              <div className="flex items-center space-x-2">
+                <input
+                  type="text"
+                  placeholder="Search by serial number"
+                  value={serialSearch}
+                  onChange={(e) => setSerialSearch(e.target.value)}
+                  className="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                />
+                <button
+                  onClick={handleSerialSearch}
+                  className="px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                >
+                  Search
+                </button>
+                {isSerialSearch && (
+                  <button
+                    onClick={() => {
+                      setIsSerialSearch(false);
+                      setSerialSearch('');
+                      getInvoices();
+                    }}
+                    className="px-3 py-2 text-sm bg-gray-600 text-white rounded-lg hover:bg-gray-700"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
               <div className="text-sm text-gray-600">
-                Showing {startIndex + 1}-{Math.min(endIndex, invoices.length)} of {invoices.length} invoices
+                Showing {startIndex + 1}-{Math.min(endIndex, displayInvoices.length)} of {displayInvoices.length} invoices
+                {isSerialSearch && ` (searched by serial: ${serialSearch})`}
               </div>
             </div>
             
@@ -209,6 +309,9 @@ const Invoices = () => {
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                       Quantity
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                      Serial Numbers
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                       Date
@@ -241,6 +344,10 @@ const Invoices = () => {
 
                       <td className="px-6 py-4 text-sm text-gray-600">
                         {getProductQuantities(invoice.items)}
+                      </td>
+
+                      <td className="px-6 py-4 text-sm text-gray-600">
+                        {getSerialNumbers(invoice.items)}
                       </td>
 
                       <td className="px-6 py-4 text-sm text-gray-600">

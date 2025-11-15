@@ -101,6 +101,18 @@ export const productApi = {
     return response.data;
   },
 
+  // Get product by serial number
+  getBySerialNumber: async (serialNumber) => {
+    const response = await apiClient.get(`/products/battery/${serialNumber}`);
+    return response.data;
+  },
+
+  // Get all battery products
+  getBatteries: async () => {
+    const response = await apiClient.get('/products/batteries');
+    return response.data;
+  },
+
   // Create new product
   create: async (productData) => {
     const response = await apiClient.post('/products', productData);
@@ -145,6 +157,12 @@ export const invoiceApi = {
     return response.data;
   },
 
+  // Get invoices by serial number
+  getBySerialNumber: async (serialNumber) => {
+    const response = await apiClient.get(`/invoices/serial/${serialNumber}`);
+    return response.data;
+  },
+
   // Get invoice statistics
   getStats: async () => {
     const response = await apiClient.get('/invoices/stats');
@@ -174,6 +192,99 @@ export const invoiceApi = {
   // Delete invoice
   delete: async (id) => {
     await apiClient.delete(`/invoices/${id}`);
+  },
+};
+
+// ==================== QUOTE API ====================
+export const quoteApi = {
+  // Get all quotes
+  getAll: async () => {
+    const response = await apiClient.get('/quotes');
+    return response.data;
+  },
+
+  // Get quote by ID
+  getById: async (id) => {
+    const response = await apiClient.get(`/quotes/${id}`);
+    return response.data;
+  },
+
+  // Get quotes by status
+  getByStatus: async (status) => {
+    const response = await apiClient.get(`/quotes/status/${status}`);
+    return response.data;
+  },
+
+  // Get quotes by client ID
+  getByClientId: async (clientId) => {
+    const response = await apiClient.get(`/quotes/client/${clientId}`);
+    return response.data;
+  },
+
+  // Get quote statistics
+  getStats: async () => {
+    const response = await apiClient.get('/quotes/stats');
+    return response.data;
+  },
+
+  // Create new quote
+  create: async (quoteData) => {
+    const response = await apiClient.post('/quotes', quoteData);
+    return response.data;
+  },
+
+  // Update quote
+  update: async (id, quoteData) => {
+    const response = await apiClient.put(`/quotes/${id}`, quoteData);
+    return response.data;
+  },
+
+  // Update quote status only
+  updateStatus: async (id, status) => {
+    const response = await apiClient.patch(`/quotes/${id}/status`, null, {
+      params: { status },
+    });
+    return response.data;
+  },
+
+  // Delete quote
+  delete: async (id) => {
+    await apiClient.delete(`/quotes/${id}`);
+  },
+};
+
+// ==================== WARRANTY API ====================
+export const warrantyApi = {
+  // Get all warranties
+  getAll: async () => {
+    const response = await apiClient.get('/warranty');
+    return response.data;
+  },
+
+  // Get active warranties
+  getActive: async () => {
+    const response = await apiClient.get('/warranty/active');
+    return response.data;
+  },
+
+  // Get expired warranties
+  getExpired: async () => {
+    const response = await apiClient.get('/warranty/expired');
+    return response.data;
+  },
+
+  // Get warranty by serial number
+  getBySerialNumber: async (serialNumber) => {
+    const response = await apiClient.get(`/warranty/serial/${serialNumber}`);
+    return response.data;
+  },
+
+  // Update warranty status
+  updateStatus: async (serialNumber, status) => {
+    const response = await apiClient.patch(`/warranty/serial/${serialNumber}/status`, null, {
+      params: { status },
+    });
+    return response.data;
   },
 };
 

@@ -14,11 +14,18 @@ import { useApp } from "../context/AppContext";
 import { formatCurrency, getInvoiceStats } from "../utils/helpers";
 import RecentActivity from "../components/dashboard/RecentActivity";
 import { invoiceApi } from "../services/api";
+import Modal from "../components/common/Modal";
+import InvoiceForm from "../components/invoices/InvoiceForm";
 
 const Dashboard = () => {
-  const { invoices, clients, products, loading } = useApp();
+  const { invoices, clients, products, loading, addInvoice } = useApp();
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
+
+  // 🧾 Modal State
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -47,6 +54,50 @@ const Dashboard = () => {
   const outOfStock = products.filter(
     (p) => (p.stock || p.quantity || 0) === 0
   ).length;
+
+  // 🧾 Open Create Invoice Modal
+  const openCreateModal = () => {
+    // if (clients.length === 0) {
+    //   alert("Please add at least one client first");
+    //   return;
+    // }
+    if (products.length === 0) {
+      alert("Please add at least one product/service first");
+      return;
+    }
+    setError(null);
+    setIsFormOpen(true);
+  };
+
+  // 💾 Save Invoice
+  const handleSave = async (formData) => {
+    try {
+      setSaving(true);
+      setError(null);
+
+      const invoiceData = {
+        clientId: formData.clientId,
+        invoiceNumber: formData.invoiceNumber,
+        date: formData.date,
+        tax: formData.tax || 0,
+        discount: formData.discount || 0,
+        status: formData.status,
+        notes: formData.notes || "",
+        items: formData.items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          price: item.price,
+        })),
+      };
+
+      await addInvoice(invoiceData);
+      setIsFormOpen(false);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (loading || statsLoading || !stats) {
     return (
@@ -97,7 +148,7 @@ const Dashboard = () => {
         className="flex flex-col sm:flex-row sm:items-center sm:justify-between mt-6"
       >
         <div>
-          <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-indigo-600 to-blue-500 bg-clip-text text-transparent drop-shadow-md">
+          <h1 className="text-3xl md:text-4xl font-extrabold bg-gradient-to-r from-orange-600 to-orange-400 bg-clip-text text-transparent drop-shadow-md">
             SRI NADIAMMAN BATTERIES
           </h1>
           <p className="text-gray-600 mt-2 text-sm md:text-base">
@@ -107,7 +158,8 @@ const Dashboard = () => {
         <motion.button
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
-          className="mt-4 sm:mt-0 px-6 py-3 bg-gradient-to-r from-indigo-600 to-blue-500 text-white font-medium rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
+          onClick={openCreateModal}
+          className="mt-4 sm:mt-0 px-6 py-3 bg-gradient-to-r from-orange-600 to-orange-400 text-white font-medium rounded-xl shadow-md hover:shadow-lg transition-all duration-300"
         >
           + New Invoice
         </motion.button>
@@ -126,7 +178,7 @@ const Dashboard = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 * i }}
             >
-              <div className="relative p-6 rounded-2xl bg-gradient-to-br from-indigo-50 to-white shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-gray-800 border border-gray-100">
+              <div className="relative p-6 rounded-2xl bg-gradient-to-br from-orange-50 to-white shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 text-gray-800 border border-gray-100">
                 <div className="flex items-center justify-between mb-3">
                   <div
                     className={`p-2 rounded-lg flex items-center justify-center ${card.iconBg}`}
@@ -148,12 +200,12 @@ const Dashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Recent Activity */}
         <motion.div
-          className="lg:col-span-2 border border-gray-100 rounded-2xl bg-gradient-to-br from-indigo-50 to-white shadow-lg p-6 hover:shadow-xl transition"
+          className="lg:col-span-2 border border-gray-100 rounded-2xl bg-gradient-to-br from-orange-50 to-white shadow-lg p-6 hover:shadow-xl transition"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
         >
-          <h3 className="text-xl font-semibold mb-4 text-indigo-700">
+          <h3 className="text-xl font-semibold mb-4 text-orange-600">
             Recent Activity
           </h3>
           <RecentActivity />
@@ -161,12 +213,12 @@ const Dashboard = () => {
 
         {/* Quick Stats */}
         <motion.div
-          className="border border-gray-100 rounded-2xl bg-gradient-to-br from-indigo-50 to-white shadow-lg p-6 hover:shadow-xl transition"
+          className="border border-gray-100 rounded-2xl bg-gradient-to-br from-orange-50 to-white shadow-lg p-6 hover:shadow-xl transition"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
         >
-          <h3 className="text-xl font-semibold mb-4 text-indigo-700">
+          <h3 className="text-xl font-semibold mb-4 text-orange-600">
             Quick Stats
           </h3>
           <div className="space-y-4 text-sm">
@@ -185,6 +237,31 @@ const Dashboard = () => {
           </div>
         </motion.div>
       </div>
+
+      {/* 🧾 Invoice Form Modal */}
+      <Modal
+        isOpen={isFormOpen}
+        onClose={() => {
+          setIsFormOpen(false);
+          setError(null);
+        }}
+        title="Create New Invoice"
+        size="lg"
+      >
+        {error && (
+          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+            {error}
+          </div>
+        )}
+        <InvoiceForm
+          onSave={handleSave}
+          onCancel={() => {
+            setIsFormOpen(false);
+            setError(null);
+          }}
+          loading={saving}
+        />
+      </Modal>
     </div>
   );
 };

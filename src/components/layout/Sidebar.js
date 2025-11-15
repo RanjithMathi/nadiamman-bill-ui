@@ -6,6 +6,8 @@ import {
   Users,
   Package,
   FileText,
+  Receipt,
+  Shield,
   Zap,
   LogOut,
 } from 'lucide-react';
@@ -18,6 +20,8 @@ const Sidebar = () => {
     { id: 'clients', label: 'Customers', icon: Users },
     { id: 'products', label: 'Stocks', icon: Package },
     { id: 'invoices', label: 'Invoices', icon: FileText },
+    // { id: 'quotes', label: 'Quotes', icon: Receipt },
+    { id: 'warranty', label: 'Warranty', icon: Shield },
   ];
 
   return (

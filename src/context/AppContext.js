@@ -1,6 +1,6 @@
 // src/context/AppContext.js
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { clientApi, productApi, invoiceApi } from '../services/api';
+import { clientApi, productApi, invoiceApi, quoteApi } from '../services/api';
 
 const AppContext = createContext();
 
@@ -20,6 +20,7 @@ export const AppProvider = ({ children }) => {
   const [clients, setClients] = useState([]);
   const [products, setProducts] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  const [quotes, setQuotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -34,15 +35,17 @@ export const AppProvider = ({ children }) => {
       setLoading(true);
       setError(null);
 
-      const [clientsData, productsData, invoicesData] = await Promise.all([
+      const [clientsData, productsData, invoicesData, quotesData] = await Promise.all([
         clientApi.getAll(),
         productApi.getAll(),
         invoiceApi.getAll(),
+        quoteApi.getAll(),
       ]);
 
       setClients(clientsData);
       setProducts(productsData);
       setInvoices(invoicesData);
+      setQuotes(quotesData);
     } catch (err) {
       setError(err.message);
       console.error('Failed to load data:', err);
@@ -59,6 +62,20 @@ export const AppProvider = ({ children }) => {
       setProducts(productsData);
     } catch (err) {
       console.error('Failed to fetch products:', err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // 🔹 Fetch only clients (used in Invoices page)
+  const getClients = useCallback(async () => {
+    try {
+      setLoading(true);
+      const clientsData = await clientApi.getAll();
+      setClients(clientsData);
+    } catch (err) {
+      console.error('Failed to fetch clients:', err);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -103,7 +120,9 @@ export const AppProvider = ({ children }) => {
 
   // 🔹 Invoice CRUD
   const addInvoice = async (invoiceData) => {
+    console.log('addInvoice called with:', invoiceData);
     const newInvoice = await invoiceApi.create(invoiceData);
+    console.log('newInvoice received:', newInvoice);
     setInvoices([...invoices, newInvoice]);
     return newInvoice;
   };
@@ -125,6 +144,30 @@ export const AppProvider = ({ children }) => {
     setInvoices(invoices.filter(inv => inv.id !== id));
   };
 
+  // 🔹 Quote CRUD
+  const addQuote = async (quoteData) => {
+    const newQuote = await quoteApi.create(quoteData);
+    setQuotes([...quotes, newQuote]);
+    return newQuote;
+  };
+
+  const updateQuote = async (id, quoteData) => {
+    const updated = await quoteApi.update(id, quoteData);
+    setQuotes(quotes.map(q => (q.id === id ? updated : q)));
+    return updated;
+  };
+
+  const updateQuoteStatus = async (id, status) => {
+    const updated = await quoteApi.updateStatus(id, status);
+    setQuotes(quotes.map(q => (q.id === id ? updated : q)));
+    return updated;
+  };
+
+  const deleteQuote = async (id) => {
+    await quoteApi.delete(id);
+    setQuotes(quotes.filter(q => q.id !== id));
+  };
+
   const value = {
     // 🔹 Navigation
     currentView,
@@ -134,6 +177,7 @@ export const AppProvider = ({ children }) => {
     clients,
     products,
     invoices,
+    quotes,
     loading,
     error,
 
@@ -148,9 +192,14 @@ export const AppProvider = ({ children }) => {
     updateInvoice,
     updateInvoiceStatus,
     deleteInvoice,
+    addQuote,
+    updateQuote,
+    updateQuoteStatus,
+    deleteQuote,
 
     // 🔹 Utility
-    getProducts, // ✅ added
+    getProducts,
+    getClients,
     refreshData: loadAllData,
   };
 

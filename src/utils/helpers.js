@@ -8,15 +8,22 @@ export const formatCurrency = (amount) => {
 };
 
 export const formatDate = (dateString) => {
-  return new Date(dateString).toLocaleDateString('en-US', { 
-    year: 'numeric', 
-    month: 'short', 
-    day: 'numeric' 
+  return new Date(dateString).toLocaleString('en-IN', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
   });
 };
 
 export const generateInvoiceNumber = () => {
   return `INV-${Date.now().toString().slice(-6)}`;
+};
+
+export const generateQuoteNumber = () => {
+  return `QUO-${Date.now().toString().slice(-6)}`;
 };
 
 export const calculateInvoiceTotal = (items, tax = 0, discount = 0) => {

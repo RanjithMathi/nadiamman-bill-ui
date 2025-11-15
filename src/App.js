@@ -8,6 +8,8 @@ import Dashboard from './pages/Dashboard';
 import Clients from './pages/Clients';
 import Products from './pages/Products';
 import Invoices from './pages/Invoices';
+import Quotes from './pages/Quotes';
+import Warranty from './pages/Warranty';
 
 const AppContent = () => {
   const { currentView } = useApp();
@@ -22,6 +24,10 @@ const AppContent = () => {
         return <Products />;
       case 'invoices':
         return <Invoices />;
+      case 'quotes':
+        return <Quotes />;
+      case 'warranty':
+        return <Warranty />;
       default:
         return <Dashboard />;
     }

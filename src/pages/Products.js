@@ -83,15 +83,14 @@ const Products = () => {
 
   const batteryCategories = [
     "All",
+    "Batteries Only",
     "Car Battery",
     "Bike Battery",
     "UPS Battery",
     "Inverter Battery",
+    "Truck Battery",
     "Solar Battery",
-    "Truck/Heavy Vehicle Battery",
-    "Industrial Battery",
-    "Generator Battery",
-    "Service",
+    "Tractor Battery",
   ];
 
   // Sorting
@@ -107,15 +106,21 @@ const Products = () => {
   let filteredProducts = products.filter((product) => {
     const matchesSearch =
       product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (product.description && product.description.toLowerCase().includes(searchTerm.toLowerCase()));
+      (product.description && product.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (product.serialNumbers && product.serialNumbers.some(sn => sn.toLowerCase().includes(searchTerm.toLowerCase())));
     const matchesCategory = categoryFilter === "All" || product.category === categoryFilter;
-    return matchesSearch && matchesCategory;
+    const matchesBattery = categoryFilter !== "Batteries Only" || product.isBattery;
+    return matchesSearch && matchesCategory && matchesBattery;
   });
 
   if (sortConfig.key) {
     filteredProducts.sort((a, b) => {
       let aValue = a[sortConfig.key];
       let bValue = b[sortConfig.key];
+      if (sortConfig.key === "stock") {
+        aValue = a.stock ?? 0;
+        bValue = b.stock ?? 0;
+      }
       if (aValue < bValue) return sortConfig.direction === "asc" ? -1 : 1;
       if (aValue > bValue) return sortConfig.direction === "asc" ? 1 : -1;
       return 0;
@@ -193,7 +198,7 @@ const Products = () => {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <input
                   type="text"
-                  placeholder="Search by model, brand, or description..."
+                  placeholder="Search by model, brand, description, or serial number..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
@@ -237,11 +242,14 @@ const Products = () => {
                           {key === "name" && "Battery / Service"}
                           {key === "category" && "Category"}
                           {key === "price" && "Price"}
-                          {key === "stock" && "Stock Count"}
+                          {key === "stock" && "Quantity"}
                           <ArrowUpDown className="w-4 h-4 ml-1" />
                         </button>
                       </th>
                     ))}
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Serial Number
+                    </th>
                     <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Actions
                     </th>
@@ -287,6 +295,9 @@ const Products = () => {
                         >
                           {product.stock ?? 0}
                         </span>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                        {product.isBattery ? (product.serialNumbers && product.serialNumbers.length > 0 ? product.serialNumbers.join(', ') : 'N/A') : '-'}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                         <button
@@ -361,7 +372,7 @@ const Products = () => {
       <Modal
         isOpen={isModalOpen}
         onClose={closeModal}
-        title={editingProduct ? "Edit Product" : "Add New Battery / Service"}
+        title={editingProduct ? "Edit Product" : "Add New Product"}
       >
         {error && (
           <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">

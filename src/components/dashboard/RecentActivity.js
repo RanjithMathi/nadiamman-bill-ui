@@ -41,7 +41,7 @@ const RecentActivity = () => {
                   </span>
                 </div>
                 <p className="text-sm text-gray-600 mt-1">
-                  {getClientName(invoice.clientId)}
+                  {getClientName(invoice.client.id)}
                 </p>
                 <p className="text-xs text-gray-500 mt-1">
                   {formatDate(invoice.date)}

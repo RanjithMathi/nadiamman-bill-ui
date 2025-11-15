@@ -7,28 +7,40 @@ const ProductForm = ({ product, onSave, onCancel }) => {
   const [formData, setFormData] = useState(
     product || {
       name: '',
-      description: '',
       price: '',
-      category: 'Service',
-      stock: '', // ✅ Use stock instead of quantity
+      category: 'Car Battery',
+      serialNumbers: [],
+      isBattery: true, // Always true for batteries
+      warrantyDurationMonths: 12,
     }
+  );
+
+  const [serialNumbersText, setSerialNumbersText] = useState(
+    (product?.serialNumbers || []).join(', ')
   );
 
   useEffect(() => {
     if (product) {
       setFormData({
         ...product,
-        stock: product.stock !== null ? product.stock : '',
+        serialNumbers: product.serialNumbers || [],
+        isBattery: true, // Always true for batteries
+        warrantyDurationMonths: product.warrantyDurationMonths || 12,
       });
+      setSerialNumbersText((product.serialNumbers || []).join(', '));
     }
   }, [product]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    const serials = serialNumbersText.split(',').map(s => s.trim()).filter(s => s);
     onSave({
       ...formData,
       price: parseFloat(formData.price),
-      stock: parseInt(formData.stock) || 0, // ✅ Ensure numeric stock
+      quantity: serials.length, // Quantity is based on number of serial numbers
+      serialNumbers: serials,
+      isBattery: true, // Always true for batteries
+      warrantyDurationMonths: parseInt(formData.warrantyDurationMonths) || 12,
     });
   };
 
@@ -57,7 +69,15 @@ const ProductForm = ({ product, onSave, onCancel }) => {
           onChange={(e) => setFormData({ ...formData, category: e.target.value })}
           className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
         >
-          {['Service', 'Product', 'Subscription', 'Consulting'].map((cat) => (
+          {[
+            'Car Battery',
+            'Bike Battery',
+            'UPS Battery',
+            'Inverter Battery',
+            'Truck Battery',
+            'Solar Battery',
+            'Tractor Battery'
+          ].map((cat) => (
             <option key={cat} value={cat}>
               {cat}
             </option>
@@ -65,20 +85,6 @@ const ProductForm = ({ product, onSave, onCancel }) => {
         </select>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Description *
-        </label>
-        <textarea
-          required
-          value={formData.description}
-          onChange={(e) =>
-            setFormData({ ...formData, description: e.target.value })
-          }
-          className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
-          rows="3"
-        />
-      </div>
 
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -97,19 +103,40 @@ const ProductForm = ({ product, onSave, onCancel }) => {
         />
       </div>
 
+
+
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">
-          Stock count *
+          Serial Numbers *
+        </label>
+        <textarea
+          required
+          value={serialNumbersText}
+          onChange={(e) => setSerialNumbersText(e.target.value)}
+          className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          placeholder="Enter serial numbers separated by commas (e.g., 1123, 2345, 5678)"
+          rows="3"
+        />
+        <div className="text-xs text-gray-500 mt-1">
+          {formData.serialNumbers.length} serial numbers entered
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Warranty Duration (Months) *
         </label>
         <input
           required
           type="number"
-          min="0"
-          value={formData.stock}
+          min="1"
+          max="120"
+          value={formData.warrantyDurationMonths}
           onChange={(e) =>
-            setFormData({ ...formData, stock: e.target.value })
+            setFormData({ ...formData, warrantyDurationMonths: parseInt(e.target.value) || 12 })
           }
           className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          placeholder="12"
         />
       </div>
 
